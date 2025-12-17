@@ -1,0 +1,992 @@
+# System Architecture Document
+## Financial Contribution Platform
+
+**Version:** 1.0  
+**Date:** December 8, 2025
+
+---
+
+## 1. Architecture Overview
+
+### 1.1 High-Level Architecture
+
+```mermaid
+graph TB
+    subgraph "Client Layer"
+        WEB[Web App - Next.js]
+        MOBILE[Mobile Apps - Future]
+    end
+    
+    subgraph "CDN & Load Balancing"
+        CDN[CloudFront CDN]
+        ALB[Application Load Balancer]
+    end
+    
+    subgraph "Application Layer"
+        API[API Gateway - Nest.js]
+        AUTH[Auth Service]
+        USER[User Service]
+        WALLET[Wallet Service]
+        CONTRIB[Contribution Service]
+        GROUP[Group Service]
+        PAYMENT[Payment Service]
+        ADMIN[Admin Service]
+        AI[AI Service]
+    end
+    
+    subgraph "Data Layer"
+        POSTGRES[(PostgreSQL)]
+        MONGO[(MongoDB)]
+        REDIS[(Redis Cache)]
+        S3[S3 Storage]
+    end
+    
+    subgraph "External Services"
+        STRIPE[Stripe]
+        PLAID[Plaid]
+        FLUTTER[Flutterwave]
+        KYC[KYC Provider]
+        EMAIL[Email Service]
+        SMS[SMS Service]
+    end
+    
+    WEB --> CDN
+    CDN --> ALB
+    ALB --> API
+    
+    API --> AUTH
+    API --> USER
+    API --> WALLET
+    API --> CONTRIB
+    API --> GROUP
+    API --> PAYMENT
+    API --> ADMIN
+    API --> AI
+    
+    AUTH --> POSTGRES
+    USER --> POSTGRES
+    WALLET --> POSTGRES
+    CONTRIB --> POSTGRES
+    GROUP --> POSTGRES
+    PAYMENT --> POSTGRES
+    ADMIN --> POSTGRES
+    AI --> MONGO
+    
+    API --> REDIS
+    USER --> S3
+    
+    PAYMENT --> STRIPE
+    PAYMENT --> PLAID
+    PAYMENT --> FLUTTER
+    USER --> KYC
+    API --> EMAIL
+    API --> SMS
+```
+
+### 1.2 Architecture Principles
+
+1. **Modular Monolith**: Start with a modular monolith in Nest.js, designed for future microservices migration
+2. **Separation of Concerns**: Clear boundaries between services
+3. **API-First**: RESTful APIs with OpenAPI documentation
+4. **Database Flexibility**: Multi-database support with abstraction layer
+5. **Scalability**: Horizontal scaling capability
+6. **Security**: Defense in depth approach
+7. **Observability**: Comprehensive logging, monitoring, and tracing
+
+---
+
+## 2. Component Architecture
+
+### 2.1 Frontend Architecture (Next.js)
+
+```mermaid
+graph LR
+    subgraph "Next.js App"
+        PAGES[Pages/Routes]
+        COMPONENTS[UI Components]
+        HOOKS[Custom Hooks]
+        STORE[State Management]
+        API_CLIENT[API Client]
+    end
+    
+    subgraph "External"
+        BACKEND[Backend API]
+    end
+    
+    PAGES --> COMPONENTS
+    PAGES --> HOOKS
+    COMPONENTS --> HOOKS
+    HOOKS --> STORE
+    HOOKS --> API_CLIENT
+    API_CLIENT --> BACKEND
+```
+
+#### Directory Structure
+```
+frontend/
+├── app/                    # Next.js 14 app directory
+│   ├── (auth)/            # Auth routes
+│   ├── (dashboard)/       # Dashboard routes
+│   ├── (admin)/           # Admin routes
+│   └── api/               # API routes (if needed)
+├── components/            # Reusable components
+│   ├── ui/               # Base UI components
+│   ├── forms/            # Form components
+│   ├── charts/           # Chart components
+│   └── layouts/          # Layout components
+├── lib/                   # Utilities and helpers
+│   ├── api/              # API client
+│   ├── hooks/            # Custom hooks
+│   ├── utils/            # Utility functions
+│   └── validators/       # Form validators
+├── store/                 # State management
+├── styles/                # Global styles
+├── types/                 # TypeScript types
+└── public/                # Static assets
+```
+
+#### Key Technologies
+- **Framework**: Next.js 14 (App Router)
+- **Language**: TypeScript
+- **Styling**: Tailwind CSS + CSS Modules
+- **State**: Zustand
+- **Forms**: React Hook Form + Zod
+- **API**: TanStack Query (React Query)
+- **Charts**: Recharts
+- **UI**: Radix UI + shadcn/ui
+
+### 2.2 Backend Architecture (Nest.js)
+
+```mermaid
+graph TB
+    subgraph "API Layer"
+        CONTROLLERS[Controllers]
+        GUARDS[Guards/Middleware]
+    end
+    
+    subgraph "Business Logic Layer"
+        SERVICES[Services]
+        VALIDATORS[Validators]
+    end
+    
+    subgraph "Data Access Layer"
+        REPOSITORIES[Repositories]
+        ENTITIES[Entities]
+    end
+    
+    subgraph "Infrastructure"
+        DB[(Databases)]
+        CACHE[(Cache)]
+        QUEUE[Task Queue]
+    end
+    
+    CONTROLLERS --> GUARDS
+    GUARDS --> SERVICES
+    SERVICES --> VALIDATORS
+    SERVICES --> REPOSITORIES
+    REPOSITORIES --> ENTITIES
+    ENTITIES --> DB
+    SERVICES --> CACHE
+    SERVICES --> QUEUE
+```
+
+#### Directory Structure
+```
+backend/
+├── src/
+│   ├── modules/
+│   │   ├── auth/              # Authentication module
+│   │   ├── users/             # User management
+│   │   ├── wallets/           # Wallet operations
+│   │   ├── contributions/     # Contribution engine
+│   │   ├── groups/            # Group system
+│   │   ├── payments/          # Payment processing
+│   │   ├── admin/             # Admin operations
+│   │   ├── ai/                # AI features
+│   │   └── notifications/     # Notification system
+│   ├── common/
+│   │   ├── decorators/        # Custom decorators
+│   │   ├── filters/           # Exception filters
+│   │   ├── guards/            # Auth guards
+│   │   ├── interceptors/      # Interceptors
+│   │   ├── pipes/             # Validation pipes
+│   │   └── utils/             # Utilities
+│   ├── config/                # Configuration
+│   ├── database/              # Database setup
+│   │   ├── migrations/        # DB migrations
+│   │   ├── seeds/             # Seed data
+│   │   └── entities/          # Shared entities
+│   └── main.ts                # Application entry
+├── test/                      # Tests
+└── package.json
+```
+
+#### Key Technologies
+- **Framework**: Nest.js 10+
+- **Language**: TypeScript
+- **ORM**: TypeORM
+- **Validation**: class-validator
+- **Auth**: Passport.js + JWT
+- **Queue**: Bull (Redis)
+- **WebSocket**: Socket.io
+- **Documentation**: Swagger
+
+---
+
+## 3. Database Architecture
+
+### 3.1 Database Schema (ERD)
+
+```mermaid
+erDiagram
+    USERS ||--o{ PROFILES : has
+    USERS ||--o{ WALLETS : has
+    USERS ||--o{ KYC_DOCUMENTS : has
+    USERS ||--o{ PAYMENT_METHODS : has
+    USERS ||--o{ CONTRIBUTIONS : creates
+    USERS ||--o{ GROUP_MEMBERS : joins
+    USERS ||--o{ NOTIFICATIONS : receives
+    USERS ||--o{ AUDIT_LOGS : generates
+    
+    WALLETS ||--o{ TRANSACTIONS : contains
+    WALLETS ||--o{ WALLET_BALANCES : has
+    
+    CONTRIBUTIONS ||--o{ CONTRIBUTION_PAYMENTS : has
+    CONTRIBUTIONS ||--o{ PAYOUTS : generates
+    
+    GROUPS ||--o{ GROUP_MEMBERS : has
+    GROUPS ||--o{ GROUP_CONTRIBUTIONS : has
+    GROUPS ||--o{ MESSAGES : contains
+    GROUPS ||--o{ GROUP_RULES : has
+    
+    TRANSACTIONS ||--o{ TRANSACTION_LOGS : has
+    
+    USERS {
+        uuid id PK
+        string email UK
+        string phone UK
+        string password_hash
+        boolean email_verified
+        boolean phone_verified
+        boolean is_active
+        timestamp created_at
+        timestamp updated_at
+    }
+    
+    PROFILES {
+        uuid id PK
+        uuid user_id FK
+        string first_name
+        string last_name
+        string avatar_url
+        date date_of_birth
+        string country
+        json preferences
+    }
+    
+    KYC_DOCUMENTS {
+        uuid id PK
+        uuid user_id FK
+        string document_type
+        string document_number
+        string document_url
+        string selfie_url
+        string status
+        timestamp verified_at
+    }
+    
+    WALLETS {
+        uuid id PK
+        uuid user_id FK
+        string currency
+        decimal balance
+        boolean is_active
+        timestamp created_at
+    }
+    
+    WALLET_BALANCES {
+        uuid id PK
+        uuid wallet_id FK
+        string currency
+        decimal available_balance
+        decimal locked_balance
+        timestamp updated_at
+    }
+    
+    TRANSACTIONS {
+        uuid id PK
+        uuid wallet_id FK
+        string type
+        decimal amount
+        string currency
+        string status
+        string reference
+        json metadata
+        timestamp created_at
+    }
+    
+    CONTRIBUTIONS {
+        uuid id PK
+        uuid user_id FK
+        uuid group_id FK
+        string frequency
+        decimal amount
+        string currency
+        date start_date
+        date end_date
+        string status
+        boolean auto_debit
+    }
+    
+    CONTRIBUTION_PAYMENTS {
+        uuid id PK
+        uuid contribution_id FK
+        uuid transaction_id FK
+        decimal amount
+        date due_date
+        date paid_date
+        string status
+    }
+    
+    PAYOUTS {
+        uuid id PK
+        uuid contribution_id FK
+        uuid transaction_id FK
+        decimal amount
+        date payout_date
+        string status
+    }
+    
+    GROUPS {
+        uuid id PK
+        uuid creator_id FK
+        string name
+        string description
+        string type
+        string visibility
+        int max_members
+        string status
+        timestamp created_at
+    }
+    
+    GROUP_MEMBERS {
+        uuid id PK
+        uuid group_id FK
+        uuid user_id FK
+        string role
+        date joined_at
+        boolean is_active
+    }
+    
+    GROUP_CONTRIBUTIONS {
+        uuid id PK
+        uuid group_id FK
+        decimal amount
+        string frequency
+        int payout_order
+        json rules
+    }
+    
+    MESSAGES {
+        uuid id PK
+        uuid group_id FK
+        uuid user_id FK
+        string content
+        json attachments
+        timestamp created_at
+    }
+    
+    PAYMENT_METHODS {
+        uuid id PK
+        uuid user_id FK
+        string type
+        string provider
+        json details
+        boolean is_default
+        boolean is_verified
+    }
+    
+    NOTIFICATIONS {
+        uuid id PK
+        uuid user_id FK
+        string type
+        string title
+        string message
+        json data
+        boolean is_read
+        timestamp created_at
+    }
+    
+    AUDIT_LOGS {
+        uuid id PK
+        uuid user_id FK
+        string action
+        string entity_type
+        uuid entity_id
+        json changes
+        string ip_address
+        timestamp created_at
+    }
+```
+
+### 3.2 Database Configuration
+
+#### PostgreSQL (Primary Database)
+- **Purpose**: Transactional data, user data, financial records
+- **Features**: ACID compliance, relational integrity
+- **Configuration**:
+  - Connection pooling (max 100 connections)
+  - Read replicas for scaling
+  - Automated backups every 6 hours
+  - Point-in-time recovery
+
+#### MongoDB (Optional - Analytics/Logs)
+- **Purpose**: Audit logs, analytics data, AI training data
+- **Features**: Flexible schema, high write throughput
+- **Configuration**:
+  - Replica set for high availability
+  - Sharding for horizontal scaling
+  - TTL indexes for automatic data expiration
+
+#### Redis (Cache & Queue)
+- **Purpose**: Session storage, caching, task queue
+- **Features**: In-memory performance, pub/sub
+- **Configuration**:
+  - Master-replica setup
+  - Persistence enabled (AOF + RDB)
+  - Eviction policy: allkeys-lru
+
+### 3.3 Database Switching Mechanism
+
+```typescript
+// Database configuration
+interface DatabaseConfig {
+  type: 'sqlite' | 'postgres' | 'mongodb';
+  host?: string;
+  port?: number;
+  username?: string;
+  password?: string;
+  database: string;
+}
+
+// Dynamic database selection
+const getDatabaseConfig = (): DatabaseConfig => {
+  const dbType = process.env.DATABASE_TYPE || 'postgres';
+  
+  switch (dbType) {
+    case 'sqlite':
+      return { type: 'sqlite', database: 'data.db' };
+    case 'postgres':
+      return {
+        type: 'postgres',
+        host: process.env.POSTGRES_HOST,
+        port: 5432,
+        username: 'postgres',
+        password: 'postgres',
+        database: process.env.POSTGRES_DB,
+      };
+    case 'mongodb':
+      return {
+        type: 'mongodb',
+        host: process.env.MONGO_HOST,
+        port: 27017,
+        database: process.env.MONGO_DB,
+      };
+  }
+};
+```
+
+---
+
+## 4. API Architecture
+
+### 4.1 API Design Principles
+
+- **RESTful**: Resource-based URLs, HTTP methods
+- **Versioning**: `/api/v1/` prefix
+- **Pagination**: Cursor-based pagination for lists
+- **Filtering**: Query parameters for filtering
+- **Sorting**: `sort` parameter
+- **Error Handling**: Consistent error response format
+- **Rate Limiting**: Per-user and per-IP limits
+
+### 4.2 API Endpoints
+
+#### Auth API (`/api/v1/auth`)
+```
+POST   /auth/register          # Register new user
+POST   /auth/login             # Login
+POST   /auth/logout            # Logout
+POST   /auth/refresh           # Refresh token
+POST   /auth/verify-email      # Verify email
+POST   /auth/verify-phone      # Verify phone
+POST   /auth/forgot-password   # Request password reset
+POST   /auth/reset-password    # Reset password
+POST   /auth/2fa/enable        # Enable 2FA
+POST   /auth/2fa/verify        # Verify 2FA code
+```
+
+#### User API (`/api/v1/users`)
+```
+GET    /users/me               # Get current user
+PUT    /users/me               # Update current user
+DELETE /users/me               # Delete account
+GET    /users/me/profile       # Get profile
+PUT    /users/me/profile       # Update profile
+POST   /users/me/avatar        # Upload avatar
+GET    /users/me/notifications # Get notifications
+PUT    /users/me/notifications/:id/read # Mark as read
+```
+
+#### KYC API (`/api/v1/kyc`)
+```
+POST   /kyc/documents          # Upload KYC document
+GET    /kyc/status             # Get verification status
+POST   /kyc/verify             # Submit for verification
+```
+
+#### Wallet API (`/api/v1/wallets`)
+```
+GET    /wallets                # Get all wallets
+GET    /wallets/:id            # Get wallet details
+POST   /wallets                # Create wallet
+GET    /wallets/:id/balance    # Get balance
+GET    /wallets/:id/transactions # Get transactions
+POST   /wallets/transfer       # Wallet-to-wallet transfer
+```
+
+#### Contribution API (`/api/v1/contributions`)
+```
+GET    /contributions          # List contributions
+POST   /contributions          # Create contribution
+GET    /contributions/:id      # Get contribution details
+PUT    /contributions/:id      # Update contribution
+DELETE /contributions/:id      # Cancel contribution
+POST   /contributions/:id/pause # Pause contribution
+POST   /contributions/:id/resume # Resume contribution
+GET    /contributions/:id/payments # Get payment history
+POST   /contributions/:id/pay  # Make manual payment
+```
+
+#### Group API (`/api/v1/groups`)
+```
+GET    /groups                 # List/search groups
+POST   /groups                 # Create group
+GET    /groups/:id             # Get group details
+PUT    /groups/:id             # Update group
+DELETE /groups/:id             # Delete group
+POST   /groups/:id/join        # Join group
+POST   /groups/:id/leave       # Leave group
+GET    /groups/:id/members     # Get members
+POST   /groups/:id/invite      # Invite member
+DELETE /groups/:id/members/:userId # Remove member
+GET    /groups/:id/messages    # Get messages
+POST   /groups/:id/messages    # Send message
+GET    /groups/:id/leaderboard # Get leaderboard
+```
+
+#### Payment API (`/api/v1/payments`)
+```
+GET    /payments/methods       # Get payment methods
+POST   /payments/methods       # Add payment method
+DELETE /payments/methods/:id   # Remove payment method
+POST   /payments/deposit       # Deposit funds
+POST   /payments/withdraw      # Withdraw funds
+GET    /payments/transactions  # Get transaction history
+GET    /payments/transactions/:id # Get transaction details
+```
+
+#### Admin API (`/api/v1/admin`)
+```
+GET    /admin/dashboard        # Dashboard metrics
+GET    /admin/users            # List users
+GET    /admin/users/:id        # Get user details
+PUT    /admin/users/:id/status # Update user status
+GET    /admin/groups           # List groups
+PUT    /admin/groups/:id/status # Update group status
+GET    /admin/transactions     # List transactions
+GET    /admin/fraud-alerts     # Get fraud alerts
+POST   /admin/fraud-alerts/:id/review # Review alert
+GET    /admin/reports          # Generate reports
+GET    /admin/audit-logs       # Get audit logs
+```
+
+#### AI API (`/api/v1/ai`)
+```
+GET    /ai/recommendations     # Get personalized recommendations
+GET    /ai/insights            # Get financial insights
+POST   /ai/chat                # Chat with AI assistant
+GET    /ai/risk-score          # Get user risk score
+```
+
+### 4.3 API Response Format
+
+#### Success Response
+```json
+{
+  "success": true,
+  "data": { ... },
+  "meta": {
+    "timestamp": "2025-12-08T19:44:10Z",
+    "version": "v1"
+  }
+}
+```
+
+#### Error Response
+```json
+{
+  "success": false,
+  "error": {
+    "code": "VALIDATION_ERROR",
+    "message": "Invalid input data",
+    "details": [
+      {
+        "field": "email",
+        "message": "Invalid email format"
+      }
+    ]
+  },
+  "meta": {
+    "timestamp": "2025-12-08T19:44:10Z",
+    "version": "v1"
+  }
+}
+```
+
+#### Paginated Response
+```json
+{
+  "success": true,
+  "data": [ ... ],
+  "pagination": {
+    "total": 100,
+    "page": 1,
+    "limit": 20,
+    "hasNext": true,
+    "hasPrev": false
+  }
+}
+```
+
+---
+
+## 5. Security Architecture
+
+### 5.1 Authentication Flow
+
+```mermaid
+sequenceDiagram
+    participant User
+    participant Frontend
+    participant API
+    participant Auth
+    participant DB
+    
+    User->>Frontend: Enter credentials
+    Frontend->>API: POST /auth/login
+    API->>Auth: Validate credentials
+    Auth->>DB: Query user
+    DB-->>Auth: User data
+    Auth->>Auth: Verify password
+    Auth->>Auth: Generate JWT
+    Auth-->>API: Access + Refresh tokens
+    API-->>Frontend: Tokens + User data
+    Frontend->>Frontend: Store tokens
+    Frontend-->>User: Redirect to dashboard
+```
+
+### 5.2 Authorization (RBAC)
+
+```typescript
+enum Role {
+  USER = 'user',
+  ADMIN = 'admin',
+  SUPER_ADMIN = 'super_admin',
+  GROUP_ADMIN = 'group_admin',
+  MODERATOR = 'moderator',
+}
+
+enum Permission {
+  // User permissions
+  READ_OWN_PROFILE = 'read:own:profile',
+  UPDATE_OWN_PROFILE = 'update:own:profile',
+  
+  // Wallet permissions
+  READ_OWN_WALLET = 'read:own:wallet',
+  TRANSFER_FUNDS = 'transfer:funds',
+  
+  // Admin permissions
+  READ_ALL_USERS = 'read:all:users',
+  UPDATE_USER_STATUS = 'update:user:status',
+  READ_TRANSACTIONS = 'read:transactions',
+  
+  // Group permissions
+  CREATE_GROUP = 'create:group',
+  MANAGE_GROUP = 'manage:group',
+  MODERATE_GROUP = 'moderate:group',
+}
+
+const rolePermissions: Record<Role, Permission[]> = {
+  [Role.USER]: [
+    Permission.READ_OWN_PROFILE,
+    Permission.UPDATE_OWN_PROFILE,
+    Permission.READ_OWN_WALLET,
+    Permission.TRANSFER_FUNDS,
+    Permission.CREATE_GROUP,
+  ],
+  [Role.GROUP_ADMIN]: [
+    ...rolePermissions[Role.USER],
+    Permission.MANAGE_GROUP,
+  ],
+  [Role.MODERATOR]: [
+    ...rolePermissions[Role.USER],
+    Permission.MODERATE_GROUP,
+  ],
+  [Role.ADMIN]: [
+    Permission.READ_ALL_USERS,
+    Permission.UPDATE_USER_STATUS,
+    Permission.READ_TRANSACTIONS,
+  ],
+  [Role.SUPER_ADMIN]: Object.values(Permission),
+};
+```
+
+### 5.3 Data Encryption
+
+- **At Rest**: AES-256 encryption for sensitive data
+- **In Transit**: TLS 1.3 for all communications
+- **Passwords**: bcrypt with salt rounds = 12
+- **Tokens**: JWT with RS256 algorithm
+- **PII**: Field-level encryption for sensitive fields
+
+### 5.4 Security Headers
+
+```typescript
+// Helmet configuration
+app.use(helmet({
+  contentSecurityPolicy: {
+    directives: {
+      defaultSrc: ["'self'"],
+      styleSrc: ["'self'", "'unsafe-inline'"],
+      scriptSrc: ["'self'"],
+      imgSrc: ["'self'", "data:", "https:"],
+    },
+  },
+  hsts: {
+    maxAge: 31536000,
+    includeSubDomains: true,
+    preload: true,
+  },
+}));
+```
+
+---
+
+## 6. Deployment Architecture
+
+### 6.1 AWS Infrastructure
+
+```mermaid
+graph TB
+    subgraph "Route 53"
+        DNS[DNS]
+    end
+    
+    subgraph "CloudFront"
+        CDN[CDN Distribution]
+    end
+    
+    subgraph "VPC"
+        subgraph "Public Subnet"
+            ALB[Application Load Balancer]
+            NAT[NAT Gateway]
+        end
+        
+        subgraph "Private Subnet - App"
+            ECS1[ECS Task 1]
+            ECS2[ECS Task 2]
+            ECS3[ECS Task 3]
+        end
+        
+        subgraph "Private Subnet - Data"
+            RDS[(RDS PostgreSQL)]
+            REDIS[(ElastiCache Redis)]
+            DOCDB[(DocumentDB)]
+        end
+    end
+    
+    subgraph "Storage"
+        S3[S3 Buckets]
+    end
+    
+    subgraph "Monitoring"
+        CW[CloudWatch]
+        DD[Datadog]
+    end
+    
+    DNS --> CDN
+    CDN --> ALB
+    ALB --> ECS1
+    ALB --> ECS2
+    ALB --> ECS3
+    
+    ECS1 --> RDS
+    ECS2 --> RDS
+    ECS3 --> RDS
+    
+    ECS1 --> REDIS
+    ECS2 --> REDIS
+    ECS3 --> REDIS
+    
+    ECS1 --> S3
+    
+    ECS1 --> CW
+    ECS1 --> DD
+```
+
+### 6.2 Container Configuration
+
+#### Dockerfile (Backend)
+```dockerfile
+FROM node:20-alpine AS builder
+WORKDIR /app
+COPY package*.json ./
+RUN npm ci
+COPY . .
+RUN npm run build
+
+FROM node:20-alpine
+WORKDIR /app
+COPY --from=builder /app/dist ./dist
+COPY --from=builder /app/node_modules ./node_modules
+COPY package*.json ./
+EXPOSE 3000
+CMD ["node", "dist/main.js"]
+```
+
+#### Dockerfile (Frontend)
+```dockerfile
+FROM node:20-alpine AS builder
+WORKDIR /app
+COPY package*.json ./
+RUN npm ci
+COPY . .
+RUN npm run build
+
+FROM node:20-alpine
+WORKDIR /app
+COPY --from=builder /app/.next ./.next
+COPY --from=builder /app/node_modules ./node_modules
+COPY --from=builder /app/package*.json ./
+COPY --from=builder /app/public ./public
+EXPOSE 3000
+CMD ["npm", "start"]
+```
+
+### 6.3 CI/CD Pipeline
+
+```mermaid
+graph LR
+    CODE[Code Push] --> GH[GitHub]
+    GH --> ACTIONS[GitHub Actions]
+    ACTIONS --> TEST[Run Tests]
+    TEST --> BUILD[Build Docker Images]
+    BUILD --> ECR[Push to ECR]
+    ECR --> DEPLOY[Deploy to ECS]
+    DEPLOY --> HEALTH[Health Check]
+    HEALTH --> DONE[Deployment Complete]
+```
+
+---
+
+## 7. Monitoring & Observability
+
+### 7.1 Logging Strategy
+
+- **Application Logs**: Winston logger with structured JSON
+- **Access Logs**: Nginx/ALB access logs
+- **Audit Logs**: Database-persisted audit trail
+- **Error Tracking**: Sentry for error monitoring
+
+### 7.2 Metrics
+
+- **Application Metrics**: Request rate, response time, error rate
+- **Business Metrics**: User signups, transactions, TVL
+- **Infrastructure Metrics**: CPU, memory, disk, network
+- **Database Metrics**: Query performance, connection pool
+
+### 7.3 Alerting
+
+- **Critical**: System down, database failure, payment gateway failure
+- **High**: High error rate, slow response time, fraud detected
+- **Medium**: High memory usage, approaching rate limits
+- **Low**: Deployment notifications, scheduled task failures
+
+---
+
+## 8. Scalability Considerations
+
+### 8.1 Horizontal Scaling
+
+- **Application**: Auto-scaling ECS tasks based on CPU/memory
+- **Database**: Read replicas for read-heavy operations
+- **Cache**: Redis cluster with sharding
+- **Storage**: S3 with CloudFront for static assets
+
+### 8.2 Performance Optimization
+
+- **Caching**: Multi-layer caching (Redis, CDN, browser)
+- **Database**: Indexing, query optimization, connection pooling
+- **API**: Response compression, pagination, field selection
+- **Frontend**: Code splitting, lazy loading, image optimization
+
+### 8.3 Load Testing
+
+- **Tools**: k6, Artillery
+- **Scenarios**: 
+  - 10,000 concurrent users
+  - 1,000 transactions per second
+  - Peak load simulation (5x normal traffic)
+
+---
+
+## 9. Disaster Recovery
+
+### 9.1 Backup Strategy
+
+- **Database**: Automated daily backups with 30-day retention
+- **Files**: S3 versioning and cross-region replication
+- **Configuration**: Infrastructure as Code (Terraform)
+
+### 9.2 Recovery Procedures
+
+- **RTO**: Recovery Time Objective < 1 hour
+- **RPO**: Recovery Point Objective < 15 minutes
+- **Failover**: Automated failover to standby region
+
+---
+
+## 10. Future Considerations
+
+### 10.1 Microservices Migration
+
+- Split monolith into independent services
+- Service mesh (Istio) for service-to-service communication
+- Event-driven architecture with message queues
+
+### 10.2 Multi-Region Deployment
+
+- Deploy to multiple AWS regions
+- Global load balancing with Route 53
+- Data replication across regions
+
+### 10.3 Mobile Apps
+
+- React Native or Flutter for mobile apps
+- Shared API backend
+- Push notification infrastructure
+
+---
+
+**Document Status:** Draft - Pending Review

@@ -1,0 +1,48 @@
+import { ApiPropertyOptional } from '@nestjs/swagger';
+import { IsOptional, IsInt, Min, Max, IsEnum } from 'class-validator';
+import { Type } from 'class-transformer';
+import { TransactionType, TransactionStatus } from '../../../database/entities/transaction.entity';
+
+export class TransactionQueryDto {
+    @ApiPropertyOptional({
+        description: 'Page number',
+        example: 1,
+        minimum: 1,
+        default: 1,
+    })
+    @IsOptional()
+    @Type(() => Number)
+    @IsInt()
+    @Min(1)
+    page?: number = 1;
+
+    @ApiPropertyOptional({
+        description: 'Items per page',
+        example: 20,
+        minimum: 1,
+        maximum: 100,
+        default: 20,
+    })
+    @IsOptional()
+    @Type(() => Number)
+    @IsInt()
+    @Min(1)
+    @Max(100)
+    limit?: number = 20;
+
+    @ApiPropertyOptional({
+        description: 'Filter by transaction type',
+        enum: TransactionType,
+    })
+    @IsOptional()
+    @IsEnum(TransactionType)
+    type?: TransactionType;
+
+    @ApiPropertyOptional({
+        description: 'Filter by transaction status',
+        enum: TransactionStatus,
+    })
+    @IsOptional()
+    @IsEnum(TransactionStatus)
+    status?: TransactionStatus;
+}
