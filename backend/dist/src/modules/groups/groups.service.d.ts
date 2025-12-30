@@ -17,6 +17,7 @@ export declare class GroupsService {
     createGroup(creatorId: string, createDto: CreateGroupDto): Promise<Group>;
     getGroupDetails(groupId: string): Promise<Group>;
     getUserGroups(userId: string): Promise<Group[]>;
+    discoverGroups(userId: string): Promise<Group[]>;
     updateGroup(groupId: string, updateDto: UpdateGroupDto): Promise<Group>;
     addMember(groupId: string, addMemberDto: AddMemberDto): Promise<GroupMember>;
     removeMember(groupId: string, userId: string): Promise<void>;

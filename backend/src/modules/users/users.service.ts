@@ -66,8 +66,23 @@ export class UsersService {
     /**
      * Update user
      */
-    async update(id: string, updateData: Partial<User>): Promise<User | null> {
-        await this.userRepository.update(id, updateData);
+    async update(id: string, updateData: any): Promise<User | null> {
+        const { firstName, lastName, ...directUserData } = updateData;
+
+        // Update User entity if there are direct user data fields
+        if (Object.keys(directUserData).length > 0) {
+            await this.userRepository.update(id, directUserData);
+        }
+
+        // Update Profile entity if profile fields are provided
+        if (firstName !== undefined || lastName !== undefined) {
+            const profileUpdate: any = {};
+            if (firstName !== undefined) profileUpdate.firstName = firstName;
+            if (lastName !== undefined) profileUpdate.lastName = lastName;
+
+            await this.profileRepository.update({ userId: id }, profileUpdate);
+        }
+
         return this.findById(id);
     }
 

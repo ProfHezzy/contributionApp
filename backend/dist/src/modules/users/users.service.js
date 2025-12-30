@@ -53,7 +53,18 @@ let UsersService = class UsersService {
         return this.findByPhone(emailOrPhone);
     }
     async update(id, updateData) {
-        await this.userRepository.update(id, updateData);
+        const { firstName, lastName, ...directUserData } = updateData;
+        if (Object.keys(directUserData).length > 0) {
+            await this.userRepository.update(id, directUserData);
+        }
+        if (firstName !== undefined || lastName !== undefined) {
+            const profileUpdate = {};
+            if (firstName !== undefined)
+                profileUpdate.firstName = firstName;
+            if (lastName !== undefined)
+                profileUpdate.lastName = lastName;
+            await this.profileRepository.update({ userId: id }, profileUpdate);
+        }
         return this.findById(id);
     }
     async verifyEmail(id) {

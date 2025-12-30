@@ -1,8 +1,8 @@
 import axios from 'axios';
-import { useAuthStore } from '@/store/auth-store';
+import { useAuthStore } from '@/store/auth.store';
 
 const api = axios.create({
-    baseURL: process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3005/api/v1',
+    baseURL: process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001/api/v1',
     headers: {
         'Content-Type': 'application/json',
     },
@@ -13,6 +13,8 @@ api.interceptors.request.use(
         const token = useAuthStore.getState().accessToken;
         if (token) {
             config.headers.Authorization = `Bearer ${token}`;
+        } else {
+            console.warn(`[API] Missing access token for request: ${config.url}`);
         }
         return config;
     },

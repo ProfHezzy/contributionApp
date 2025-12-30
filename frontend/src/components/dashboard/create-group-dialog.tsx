@@ -9,7 +9,7 @@ import { Loader2, Plus, Users } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea'; // Assuming simple textarea for now or input
+// Removed unused Textarea import
 import {
     Dialog,
     DialogContent,
@@ -33,8 +33,7 @@ const createGroupSchema = z.object({
     description: z.string().optional(),
     type: z.enum(['rotational', 'collective', 'target_based', 'custom']),
     visibility: z.enum(['public', 'private', 'invite_only']),
-    maxMembers: z.string().transform(Number).pipe(z.number().min(2, 'Must have at least 2 members')),
-    // Adding optional fields for MVP simplification if needed, but keeping strictly to DTO for now
+    maxMembers: z.number().min(2, 'Must have at least 2 members'),
 });
 
 type CreateGroupFormValues = z.infer<typeof createGroupSchema>;
@@ -103,7 +102,7 @@ export function CreateGroupDialog({ onSuccess }: CreateGroupDialogProps) {
                         <div className="space-y-2">
                             <Label htmlFor="type">Group Type</Label>
                             <Select
-                                onValueChange={(value) => setValue('type', value as any)}
+                                onValueChange={(value: string) => setValue('type', value as any)}
                                 defaultValue="rotational"
                             >
                                 <SelectTrigger>
@@ -120,7 +119,7 @@ export function CreateGroupDialog({ onSuccess }: CreateGroupDialogProps) {
                         <div className="space-y-2">
                             <Label htmlFor="visibility">Visibility</Label>
                             <Select
-                                onValueChange={(value) => setValue('visibility', value as any)}
+                                onValueChange={(value: string) => setValue('visibility', value as any)}
                                 defaultValue="public"
                             >
                                 <SelectTrigger>
@@ -138,7 +137,7 @@ export function CreateGroupDialog({ onSuccess }: CreateGroupDialogProps) {
                             <Input
                                 id="maxMembers"
                                 type="number"
-                                {...register('maxMembers')}
+                                {...register('maxMembers', { valueAsNumber: true })}
                             />
                             {errors.maxMembers && <p className="text-sm text-red-500">{errors.maxMembers.message}</p>}
                         </div>

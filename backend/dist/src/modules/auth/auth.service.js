@@ -193,11 +193,11 @@ let AuthService = class AuthService {
         };
         const [accessToken, refreshToken] = await Promise.all([
             this.jwtService.signAsync(payload, {
-                secret: this.configService.get('JWT_SECRET') || 'default-secret',
+                secret: this.configService.get('JWT_SECRET') || 'default-secret-change-in-production',
                 expiresIn: '15m',
             }),
             this.jwtService.signAsync(payload, {
-                secret: this.configService.get('JWT_REFRESH_SECRET') || 'default-refresh-secret',
+                secret: this.configService.get('JWT_REFRESH_SECRET') || 'default-refresh-secret-change-in-production',
                 expiresIn: '7d',
             }),
         ]);

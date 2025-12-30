@@ -81,6 +81,22 @@ export class GroupsController {
         await this.groupsService.removeMember(id, user.id);
         return { message: 'Left group successfully' };
     }
+    @Get('discover')
+    @ApiOperation({ summary: 'Discover new groups' })
+    @ApiResponse({ status: 200, description: 'Groups available to join' })
+    async discoverGroups(@CurrentUser() user: User) {
+        return this.groupsService.discoverGroups(user.id);
+    }
+
+    @Post(':id/join')
+    @ApiParam({ name: 'id', description: 'Group ID' })
+    @ApiOperation({ summary: 'Join a group' })
+    @ApiResponse({ status: 201, description: 'Joined group successfully' })
+    @ApiResponse({ status: 400, description: 'Already a member or group full' })
+    async joinGroup(@Param('id') id: string, @CurrentUser() user: User) {
+        return this.groupsService.addMember(id, { userId: user.id });
+    }
+
     @Post(':id/start-cycle')
     @Roles(GroupRole.ADMIN)
     @ApiParam({ name: 'id', description: 'Group ID' })

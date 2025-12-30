@@ -81,6 +81,13 @@ let GroupsService = class GroupsService {
         });
         return members.map(member => member.group);
     }
+    async discoverGroups(userId) {
+        return this.groupRepository.createQueryBuilder('group')
+            .leftJoin('group.members', 'member', 'member.userId = :userId AND member.isActive = true', { userId })
+            .where('member.id IS NULL')
+            .andWhere('group.status = :status', { status: group_entity_1.GroupStatus.ACTIVE })
+            .getMany();
+    }
     async updateGroup(groupId, updateDto) {
         const group = await this.groupRepository.findOne({
             where: { id: groupId },

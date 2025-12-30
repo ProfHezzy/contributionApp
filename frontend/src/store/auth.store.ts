@@ -7,6 +7,10 @@ interface User {
     role: string;
     firstName?: string;
     lastName?: string;
+    phone?: string;
+    emailVerified?: boolean;
+    phoneVerified?: boolean;
+    isActive?: boolean;
 }
 
 interface AuthState {
@@ -14,9 +18,13 @@ interface AuthState {
     accessToken: string | null;
     refreshToken: string | null;
     isAuthenticated: boolean;
-    login: (user: User, accessToken: string, refreshToken: string) => void;
+    hydrated: boolean;
+    login: (user: User, accessToken: string, refreshToken?: string) => void;
+    setAuth: (user: User, accessToken: string) => void;
     logout: () => void;
     updateUser: (user: Partial<User>) => void;
+    setUser: (user: User) => void;
+    setHydrated: (state: boolean) => void;
 }
 
 export const useAuthStore = create<AuthState>()(
@@ -26,13 +34,21 @@ export const useAuthStore = create<AuthState>()(
             accessToken: null,
             refreshToken: null,
             isAuthenticated: false,
-            login: (user, accessToken, refreshToken) =>
+            hydrated: false,
+            login: (user, accessToken, refreshToken = undefined) =>
                 set({
                     user,
                     accessToken,
                     refreshToken,
                     isAuthenticated: true,
                 }),
+            setAuth: (user, accessToken) =>
+                set({
+                    user,
+                    accessToken,
+                    isAuthenticated: true,
+                }),
+            setUser: (user) => set({ user }),
             logout: () =>
                 set({
                     user: null,
@@ -44,9 +60,13 @@ export const useAuthStore = create<AuthState>()(
                 set((state) => ({
                     user: state.user ? { ...state.user, ...updatedUser } : null,
                 })),
+            setHydrated: (state) => set({ hydrated: state }),
         }),
         {
             name: 'auth-storage',
+            onRehydrateStorage: (state) => {
+                return () => state?.setHydrated(true);
+            },
         }
     )
 );

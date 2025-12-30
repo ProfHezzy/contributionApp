@@ -93,6 +93,17 @@ export class GroupsService {
     }
 
     /**
+     * Discover groups the user is not a member of
+     */
+    async discoverGroups(userId: string): Promise<Group[]> {
+        return this.groupRepository.createQueryBuilder('group')
+            .leftJoin('group.members', 'member', 'member.userId = :userId AND member.isActive = true', { userId })
+            .where('member.id IS NULL')
+            .andWhere('group.status = :status', { status: GroupStatus.ACTIVE })
+            .getMany();
+    }
+
+    /**
      * Update group details
      */
     async updateGroup(groupId: string, updateDto: UpdateGroupDto): Promise<Group> {

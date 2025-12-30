@@ -52,6 +52,12 @@ let GroupsController = class GroupsController {
         await this.groupsService.removeMember(id, user.id);
         return { message: 'Left group successfully' };
     }
+    async discoverGroups(user) {
+        return this.groupsService.discoverGroups(user.id);
+    }
+    async joinGroup(id, user) {
+        return this.groupsService.addMember(id, { userId: user.id });
+    }
     async startGroupCycle(id, startDto) {
         await this.groupsService.startGroupCycle(id, startDto);
         return { message: 'Group contribution cycle started successfully' };
@@ -140,6 +146,27 @@ __decorate([
     __metadata("design:paramtypes", [String, user_entity_1.User]),
     __metadata("design:returntype", Promise)
 ], GroupsController.prototype, "leaveGroup", null);
+__decorate([
+    (0, common_1.Get)('discover'),
+    (0, swagger_1.ApiOperation)({ summary: 'Discover new groups' }),
+    (0, swagger_1.ApiResponse)({ status: 200, description: 'Groups available to join' }),
+    __param(0, (0, current_user_decorator_1.CurrentUser)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [user_entity_1.User]),
+    __metadata("design:returntype", Promise)
+], GroupsController.prototype, "discoverGroups", null);
+__decorate([
+    (0, common_1.Post)(':id/join'),
+    (0, swagger_1.ApiParam)({ name: 'id', description: 'Group ID' }),
+    (0, swagger_1.ApiOperation)({ summary: 'Join a group' }),
+    (0, swagger_1.ApiResponse)({ status: 201, description: 'Joined group successfully' }),
+    (0, swagger_1.ApiResponse)({ status: 400, description: 'Already a member or group full' }),
+    __param(0, (0, common_1.Param)('id')),
+    __param(1, (0, current_user_decorator_1.CurrentUser)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [String, user_entity_1.User]),
+    __metadata("design:returntype", Promise)
+], GroupsController.prototype, "joinGroup", null);
 __decorate([
     (0, common_1.Post)(':id/start-cycle'),
     (0, group_roles_guard_1.Roles)(group_member_entity_1.GroupRole.ADMIN),

@@ -12,6 +12,7 @@ const typeorm_1 = require("@nestjs/typeorm");
 const user_entity_1 = require("../../database/entities/user.entity");
 const profile_entity_1 = require("../../database/entities/profile.entity");
 const users_service_1 = require("./users.service");
+const users_controller_1 = require("./users.controller");
 let UsersModule = class UsersModule {
 };
 exports.UsersModule = UsersModule;
@@ -19,7 +20,8 @@ exports.UsersModule = UsersModule = __decorate([
     (0, common_1.Module)({
         imports: [typeorm_1.TypeOrmModule.forFeature([user_entity_1.User, profile_entity_1.Profile])],
         providers: [users_service_1.UsersService],
-        exports: [users_service_1.UsersService, typeorm_1.TypeOrmModule],
+        controllers: [users_controller_1.UsersController],
+        exports: [users_service_1.UsersService],
     })
 ], UsersModule);
 //# sourceMappingURL=users.module.js.map

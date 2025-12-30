@@ -18,6 +18,8 @@ export declare class GroupsController {
     leaveGroup(id: string, user: User): Promise<{
         message: string;
     }>;
+    discoverGroups(user: User): Promise<import("../../database/entities").Group[]>;
+    joinGroup(id: string, user: User): Promise<import("../../database/entities/group-member.entity").GroupMember>;
     startGroupCycle(id: string, startDto: StartGroupCycleDto): Promise<{
         message: string;
     }>;

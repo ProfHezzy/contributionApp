@@ -27,7 +27,7 @@ import {
 import api from '@/lib/api';
 
 const payoutSchema = z.object({
-    amount: z.string().transform(Number).pipe(z.number().min(1, 'Amount must be greater than 0')),
+    amount: z.number().min(1, 'Amount must be greater than 0'),
     recipientId: z.string().uuid('Invalid recipient'),
     description: z.string().optional(),
 });
@@ -101,7 +101,7 @@ export function PayoutDialog({ groupId, members, onSuccess }: PayoutDialogProps)
                         <div className="space-y-2">
                             <Label htmlFor="recipient">Recipient</Label>
                             <Select
-                                onValueChange={(value) => setValue('recipientId', value)}
+                                onValueChange={(value: string) => setValue('recipientId', value)}
                             >
                                 <SelectTrigger>
                                     <SelectValue placeholder="Select member" />
@@ -123,7 +123,7 @@ export function PayoutDialog({ groupId, members, onSuccess }: PayoutDialogProps)
                                 id="amount"
                                 type="number"
                                 placeholder="e.g. 50000"
-                                {...register('amount')}
+                                {...register('amount', { valueAsNumber: true })}
                             />
                             {errors.amount && <p className="text-sm text-red-500">{errors.amount.message}</p>}
                         </div>

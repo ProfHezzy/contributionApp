@@ -89,7 +89,7 @@ export function CreateWalletDialog({ onSuccess }: CreateWalletDialogProps) {
                         <div className="space-y-2">
                             <Label htmlFor="currency">Currency</Label>
                             <Select
-                                onValueChange={(value) => setValue('currency', value)}
+                                onValueChange={(value: string) => setValue('currency', value)}
                                 defaultValue="NGN"
                             >
                                 <SelectTrigger>

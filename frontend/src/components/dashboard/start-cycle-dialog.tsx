@@ -27,7 +27,7 @@ import {
 import api from '@/lib/api';
 
 const startCycleSchema = z.object({
-    amount: z.string().transform(Number).pipe(z.number().min(1, 'Amount must be greater than 0')),
+    amount: z.number().min(1, 'Amount must be greater than 0'),
     frequency: z.enum(['daily', 'weekly', 'biweekly', 'monthly']),
     startDate: z.string().refine((date) => new Date(date) >= new Date(new Date().setHours(0, 0, 0, 0)), {
         message: 'Start date must be today or in the future',
@@ -95,7 +95,7 @@ export function StartCycleDialog({ groupId, onSuccess }: StartCycleDialogProps) 
                                 id="amount"
                                 type="number"
                                 placeholder="e.g. 5000"
-                                {...register('amount')}
+                                {...register('amount', { valueAsNumber: true })}
                             />
                             {errors.amount && <p className="text-sm text-red-500">{errors.amount.message}</p>}
                         </div>
@@ -103,7 +103,7 @@ export function StartCycleDialog({ groupId, onSuccess }: StartCycleDialogProps) 
                         <div className="space-y-2">
                             <Label htmlFor="frequency">Frequency</Label>
                             <Select
-                                onValueChange={(value) => setValue('frequency', value as any)}
+                                onValueChange={(value: string) => setValue('frequency', value as any)}
                                 defaultValue="monthly"
                             >
                                 <SelectTrigger>
