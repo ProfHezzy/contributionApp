@@ -154,6 +154,7 @@ export class AuthController {
             isActive: user.isActive,
             lastLogin: user.lastLogin,
             createdAt: user.createdAt,
+            profile: user.profile,
         };
     }
 }

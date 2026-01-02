@@ -1,6 +1,7 @@
 import { Menu, Bell, Search, TrendingUp } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
+import { UserNav } from './user-nav';
 
 interface DashboardHeaderProps {
     onMenuClick: () => void;
@@ -39,13 +40,7 @@ export function DashboardHeader({ onMenuClick }: DashboardHeaderProps) {
                     </Button>
                 </Link>
                 <div className="hidden sm:block h-8 w-[1px] bg-border/40 mx-2" />
-                <div className="hidden sm:flex flex-col items-end">
-                    <span className="text-xs font-bold text-muted-foreground uppercase tracking-widest leading-none mb-1">Status</span>
-                    <div className="flex items-center gap-1.5">
-                        <div className="w-2 h-2 bg-success rounded-full animate-pulse" />
-                        <span className="text-sm font-black text-foreground">Secure</span>
-                    </div>
-                </div>
+                <UserNav />
             </div>
         </header>
     );

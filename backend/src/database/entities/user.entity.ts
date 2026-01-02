@@ -1,7 +1,8 @@
-import { Entity, Column, Index, OneToOne } from 'typeorm';
+import { Entity, Column, Index, OneToOne, OneToMany } from 'typeorm';
 import { BaseEntity } from './base.entity';
 import { Profile } from './profile.entity';
 import { UserRole } from '../enums';
+import { Wallet } from './wallet.entity';
 
 @Entity('users')
 export class User extends BaseEntity {
@@ -62,4 +63,7 @@ export class User extends BaseEntity {
 
     @OneToOne(() => Profile, (profile) => profile.user)
     profile?: Profile;
+
+    @OneToMany(() => Wallet, (wallet) => wallet.user)
+    wallets?: Wallet[];
 }

@@ -9,8 +9,9 @@ export class MockPaymentGateway extends PaymentGateway {
         metadata?: any,
     ): Promise<PaymentInitializationResponse> {
         const reference = `MOCK-REF-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
+        const saveCardParam = metadata?.saveCard ? '&save_card=true' : '';
         return {
-            authorizationUrl: `http://localhost:3000/mock-checkout?amount=${amount}&ref=${reference}`,
+            authorizationUrl: `http://localhost:3000/mock-checkout?amount=${amount}&ref=${reference}${saveCardParam}`,
             accessCode: `MOCK-ACCESS-${Date.now()}`,
             reference,
         };
@@ -25,6 +26,13 @@ export class MockPaymentGateway extends PaymentGateway {
             amount: 5000, // This would ideally come from stored state
             currency: 'NGN',
             gatewayResponse: 'Successful',
+            card: {
+                last4: '4242',
+                brand: 'visa',
+                exp_month: '12',
+                exp_year: '30',
+                token: `MOCK-TOK-${reference}`,
+            },
         };
     }
 }

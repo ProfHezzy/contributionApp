@@ -81,9 +81,10 @@ export class AuthService {
      * Login user and generate tokens
      */
     async login(loginDto: LoginDto): Promise<{ user: User; tokens: AuthTokens }> {
-        // Find user by email or phone
-        const user = await this.usersService.findByEmailOrPhone(loginDto.emailOrPhone);
+        const identifier = loginDto.emailOrPhone.trim();
+        const user = await this.usersService.findByEmailOrPhone(identifier);
         if (!user) {
+            console.warn(`[AUTH] Login failed: User not found for identifier [${identifier}]`);
             throw new UnauthorizedException('Invalid credentials');
         }
 
@@ -92,7 +93,9 @@ export class AuthService {
             loginDto.password,
             user.passwordHash,
         );
+
         if (!isPasswordValid) {
+            console.warn(`[AUTH] Login failed: Password mismatch for user [${user.email}]`);
             throw new UnauthorizedException('Invalid credentials');
         }
 
@@ -163,12 +166,13 @@ export class AuthService {
      * Verify email with token
      */
     async verifyEmail(token: string): Promise<User> {
-        const user = await this.usersService.findByEmail(token); // This is a simplified search, in production use a proper token lookup
+        // Find user by verification token directly
+        const user = await this.usersService['userRepository'].findOne({
+            where: { emailVerificationToken: token },
+            relations: ['profile'],
+        });
 
-        // For proper implementation, we should query by token
-        // For now, let's use a workaround - in production, add a proper repository method
-
-        if (!user || user.emailVerificationToken !== token) {
+        if (!user) {
             throw new BadRequestException('Invalid verification token');
         }
 

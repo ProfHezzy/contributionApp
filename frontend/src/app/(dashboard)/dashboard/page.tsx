@@ -46,7 +46,6 @@ interface Transaction {
 
 export default function DashboardPage() {
     const user = useAuthStore((state) => state.user);
-    const hydrated = useAuthStore((state) => state.hydrated);
     const [wallets, setWallets] = useState<WalletData[]>([]);
     const [contributions, setContributions] = useState<Contribution[]>([]);
     const [transactions, setTransactions] = useState<Transaction[]>([]);
@@ -54,6 +53,7 @@ export default function DashboardPage() {
 
     useEffect(() => {
         const fetchData = async () => {
+            setIsLoading(true);
             try {
                 const [walletsRes, contributionsRes] = await Promise.all([
                     api.get('/wallets'),
@@ -75,10 +75,8 @@ export default function DashboardPage() {
             }
         };
 
-        if (hydrated) {
-            fetchData();
-        }
-    }, [hydrated]);
+        fetchData();
+    }, []);
 
     const totalBalance = wallets.reduce((acc, wallet) => acc + Number(wallet.balance), 0);
     const mainCurrency = wallets[0]?.currency || 'NGN';
@@ -103,7 +101,7 @@ export default function DashboardPage() {
                         Live Overview
                     </div>
                     <h2 className="text-4xl font-black tracking-tight text-foreground">
-                        Welcome, {user?.firstName || 'User'} <span className="text-primary/50">.</span>
+                        Welcome, {user?.profile?.firstName || user?.firstName || 'User'} <span className="text-primary/50">.</span>
                     </h2>
                     <p className="text-muted-foreground font-medium text-lg">Your financial ecosystem at a glance.</p>
                 </div>

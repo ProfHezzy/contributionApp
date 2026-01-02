@@ -1,37 +1,43 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { useAuthStore } from "@/store/auth.store";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { User, Shield, Bell, Phone, Mail, Lock, CheckCircle2, AlertCircle, Loader2 } from "lucide-react";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { PaymentMethodsSettings } from '@/components/dashboard/settings/payment-methods-settings';
+import { User, Shield, Bell, Phone, Mail, Lock, CheckCircle2, AlertCircle, Loader2, Camera, CreditCard } from "lucide-react";
 import { cn } from "@/lib/utils";
-import api from '@/lib/api';
+import api, { BACKEND_URL } from '@/lib/api';
 
 export default function SettingsPage() {
-    const { user, setUser, hydrated } = useAuthStore();
+    const { user, setUser } = useAuthStore();
     const [isSaving, setIsSaving] = useState(false);
     const [isLoading, setIsLoading] = useState(true);
     const [profile, setProfile] = useState({
         firstName: '',
         lastName: '',
         phone: '',
-        email: ''
+        email: '',
+        avatarUrl: ''
     });
+    const fileInputRef = useRef<HTMLInputElement>(null);
 
     const fetchProfile = async () => {
         setIsLoading(true);
         try {
+            console.log('[DEBUG] Fetching profile...');
             const response = await api.get('/users/me');
             const data = response.data;
             setProfile({
-                firstName: data.firstName || '',
-                lastName: data.lastName || '',
+                firstName: data.profile?.firstName || '',
+                lastName: data.profile?.lastName || '',
                 phone: data.phone || '',
-                email: data.email || ''
+                email: data.email || '',
+                avatarUrl: data.profile?.avatarUrl || ''
             });
             setUser(data); // Sync store
         } catch (error) {
@@ -42,10 +48,8 @@ export default function SettingsPage() {
     };
 
     useEffect(() => {
-        if (hydrated) {
-            fetchProfile();
-        }
-    }, [hydrated]);
+        fetchProfile();
+    }, []);
 
     const handleSaveProfile = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -61,6 +65,39 @@ export default function SettingsPage() {
         } catch (error) {
             console.error('Failed to update profile', error);
             alert('Failed to update profile');
+        } finally {
+            setIsSaving(false);
+        }
+    };
+
+    const handleAvatarUpload = async (file: File) => {
+        setIsSaving(true);
+        const formData = new FormData();
+        formData.append('file', file);
+
+        try {
+            console.log('[DEBUG] Uploading avatar...', file.name);
+            const response = await api.post('/users/avatar', formData, {
+                headers: {
+                    'Content-Type': 'multipart/form-data',
+                },
+            });
+            console.log('[DEBUG] Upload response:', response.data);
+            setUser(response.data);
+            setProfile(prev => ({
+                ...prev,
+                avatarUrl: response.data.profile?.avatarUrl
+            }));
+            alert('Avatar updated successfully');
+        } catch (error: any) {
+            console.error('Failed to upload avatar');
+            if (error.response) {
+                console.error('Status:', error.response.status);
+                console.error('Data:', error.response.data);
+            } else {
+                console.error('Message:', error.message);
+            }
+            alert('Failed to upload avatar');
         } finally {
             setIsSaving(false);
         }
@@ -91,6 +128,9 @@ export default function SettingsPage() {
                 <TabsList className="bg-muted/50 p-1.5 rounded-2xl border border-border/40 w-full sm:w-auto h-auto flex overflow-x-auto no-scrollbar">
                     <TabsTrigger value="profile" className="rounded-xl px-6 py-2.5 font-bold data-[state=active]:bg-card data-[state=active]:shadow-lg transition-all">
                         <User className="w-4 h-4 mr-2" /> Profile
+                    </TabsTrigger>
+                    <TabsTrigger value="payment_methods" className="rounded-xl px-6 py-2.5 font-bold data-[state=active]:bg-card data-[state=active]:shadow-lg transition-all">
+                        <CreditCard className="w-4 h-4 mr-2" /> Payment Methods
                     </TabsTrigger>
                     <TabsTrigger value="security" className="rounded-xl px-6 py-2.5 font-bold data-[state=active]:bg-card data-[state=active]:shadow-lg transition-all">
                         <Lock className="w-4 h-4 mr-2" /> Security
@@ -163,19 +203,51 @@ export default function SettingsPage() {
 
                         <div className="space-y-8">
                             <Card className="rounded-[2.5rem] border-border/50 shadow-xl glass-card overflow-hidden p-8 text-center space-y-6">
-                                <div className="relative inline-block mx-auto group cursor-pointer">
-                                    <div className="w-32 h-32 rounded-[2.5rem] bg-primary/10 flex items-center justify-center text-primary font-black text-5xl border-4 border-background group-hover:scale-105 transition-all">
-                                        {profile.firstName?.[0] || "U"}
-                                    </div>
+                                <input
+                                    type="file"
+                                    ref={fileInputRef}
+                                    className="hidden"
+                                    accept="image/*"
+                                    onChange={(e) => {
+                                        const file = e.target.files?.[0];
+                                        if (file) handleAvatarUpload(file);
+                                    }}
+                                />
+                                <div
+                                    className="relative inline-block mx-auto group cursor-pointer"
+                                    onClick={() => fileInputRef.current?.click()}
+                                >
+                                    <Avatar className="w-32 h-32 rounded-[2.5rem] bg-primary/10 border-4 border-background group-hover:scale-105 transition-all shadow-xl overflow-hidden">
+                                        {profile.avatarUrl ? (
+                                            <AvatarImage
+                                                src={`${BACKEND_URL}${profile.avatarUrl}?t=${Date.now()}`}
+                                                alt={profile.firstName}
+                                                className="object-cover"
+                                            />
+                                        ) : null}
+                                        <AvatarFallback className="text-primary font-black text-5xl bg-primary/5">
+                                            {profile.firstName?.[0] || "U"}
+                                        </AvatarFallback>
+                                    </Avatar>
                                     <div className="absolute -bottom-2 -right-2 w-10 h-10 bg-primary text-white rounded-2xl border-4 border-background flex items-center justify-center shadow-lg group-hover:rotate-12 transition-all">
-                                        <User className="w-5 h-5" />
+                                        <Camera className="w-5 h-5" />
+                                    </div>
+                                    <div className="absolute inset-0 bg-black/20 opacity-0 group-hover:opacity-100 rounded-[2.5rem] transition-opacity flex items-center justify-center">
+                                        <Camera className="text-white w-8 h-8" />
                                     </div>
                                 </div>
                                 <div className="space-y-1">
                                     <h3 className="text-2xl font-black text-foreground">{profile.firstName} {profile.lastName}</h3>
                                     <p className="text-sm font-bold text-muted-foreground uppercase tracking-widest">Enterprise Member</p>
                                 </div>
-                                <Button variant="outline" className="w-full h-12 rounded-xl font-bold border-2">Change Avatar</Button>
+                                <Button
+                                    variant="outline"
+                                    className="w-full h-12 rounded-xl font-bold border-2"
+                                    onClick={() => fileInputRef.current?.click()}
+                                    disabled={isSaving}
+                                >
+                                    {isSaving ? "Uploading..." : "Change Avatar"}
+                                </Button>
                             </Card>
 
                             <Card className="rounded-[2.5rem] bg-indigo-600 text-white p-8 relative overflow-hidden group border-0 shadow-2xl">
@@ -190,6 +262,10 @@ export default function SettingsPage() {
                             </Card>
                         </div>
                     </div>
+                </TabsContent>
+
+                <TabsContent value="payment_methods" className="animate-in fade-in slide-in-from-bottom-2 duration-300">
+                    <PaymentMethodsSettings />
                 </TabsContent>
 
                 <TabsContent value="security" className="animate-in fade-in slide-in-from-bottom-2 duration-300">

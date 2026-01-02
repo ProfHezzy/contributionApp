@@ -11,6 +11,11 @@ interface User {
     emailVerified?: boolean;
     phoneVerified?: boolean;
     isActive?: boolean;
+    profile?: {
+        firstName?: string;
+        lastName?: string;
+        avatarUrl?: string;
+    };
 }
 
 interface AuthState {

@@ -1,5 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsNumber, IsString, IsOptional, Min, IsEnum } from 'class-validator';
+import { IsNumber, IsString, IsOptional, Min, IsEnum, IsBoolean } from 'class-validator';
 
 export class InitializePaymentDto {
     @ApiProperty({
@@ -27,4 +27,14 @@ export class InitializePaymentDto {
     @IsOptional()
     @IsString()
     channel?: string;
+
+    @ApiPropertyOptional({
+        description: 'Save payment method for future use',
+        example: true,
+        default: false,
+    })
+    @IsOptional()
+    @IsBoolean()
+    saveCard?: boolean;
 }
+// Trigger rebuild

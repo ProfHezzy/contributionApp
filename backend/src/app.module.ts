@@ -11,10 +11,17 @@ import { ContributionsModule } from './modules/contributions/contributions.modul
 import { GroupsModule } from './modules/groups/groups.module';
 import { NotificationsModule } from './modules/notifications/notifications.module';
 import { PaymentsModule } from './modules/payments/payments.module';
+import { PaymentMethodsModule } from './modules/payment-methods/payment-methods.module';
 import { AdminModule } from './modules/admin/admin.module';
+import { ServeStaticModule } from '@nestjs/serve-static';
+import { join } from 'path';
 
 @Module({
   imports: [
+    ServeStaticModule.forRoot({
+      rootPath: join(process.cwd(), 'uploads'),
+      serveRoot: '/uploads',
+    }),
     ConfigModule.forRoot({
       isGlobal: true,
       load: [databaseConfig],
@@ -38,6 +45,7 @@ import { AdminModule } from './modules/admin/admin.module';
     GroupsModule,
     NotificationsModule,
     PaymentsModule,
+    PaymentMethodsModule,
     AdminModule,
   ],
   controllers: [AppController],

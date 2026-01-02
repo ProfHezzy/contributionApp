@@ -19,6 +19,13 @@ export interface PaymentVerificationResponse {
     amount: number;
     currency: string;
     gatewayResponse?: string;
+    card?: {
+        last4: string;
+        brand: string;
+        exp_month: string;
+        exp_year: string;
+        token?: string;
+    };
 }
 
 @Injectable()

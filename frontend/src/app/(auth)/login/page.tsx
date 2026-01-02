@@ -25,7 +25,7 @@ type LoginFormValues = z.infer<typeof loginSchema>;
 function LoginContent() {
     const router = useRouter();
     const searchParams = useSearchParams();
-    const setAuth = useAuthStore((state) => state.setAuth);
+    const login = useAuthStore((state) => state.login);
 
     const [isLoading, setIsLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
@@ -54,8 +54,8 @@ function LoginContent() {
                 password: data.password,
             });
 
-            const { user, accessToken } = response.data;
-            setAuth(user, accessToken);
+            const { user, accessToken, refreshToken } = response.data;
+            login(user, accessToken, refreshToken);
 
             router.push('/dashboard');
         } catch (err: any) {

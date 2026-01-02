@@ -10,7 +10,7 @@ export class Wallet extends BaseEntity {
     @Index()
     userId: string;
 
-    @ManyToOne(() => User)
+    @ManyToOne(() => User, (user) => user.wallets)
     @JoinColumn({ name: 'user_id' })
     user: User;
 

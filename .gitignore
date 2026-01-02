@@ -38,3 +38,18 @@ next-env.d.ts
 Thumbs.db
 ehthumbs.db
 Desktop.ini
+
+documentation.md
+architecture.md
+
+# Backend build output
+backend/dist
+backend/dist/**
+
+# Uploads / user files
+backend/uploads
+backend/uploads/**
+
+# Node
+node_modules
+.env

@@ -15,20 +15,42 @@ interface Message {
     timestamp: Date;
 }
 
+import { useAuthStore } from "@/store/auth.store";
+
+// ... existing imports
+
 const AURA_KNOWLEDGE_BASE = {
+    greeting: [
+        "Greetings, {name}. I am Aura, your financial protocol droid. How can I assist you today?",
+        "Welcome back, {name}. Systems are optimal. What do you require?",
+        "Hello, {name}. I am ready to guide you through the contribution protocols."
+    ],
     navigation: [
-        "To view your assets, go to the **Wallets** section.",
-        "You can manage your circles in the **Groups** tab.",
-        "Your financial overview is available on the **Main Dashboard**.",
-        "Security settings can be adjusted in the **Settings** menu."
+        "To view your assets, navigate to the **Wallets** section.",
+        "Manage your circles in the **Groups** tab.",
+        "Your financial overview is on the **Dashboard**.",
+        "Adjust security protocols in **Settings > Security**."
     ],
     payments: [
-        "Transactions are processed through our secure enterprise gateway.",
-        "You can fund your vault via the **Deposit** button in the Wallets view.",
-        "Payouts are disbursed automatically based on group protocols."
+        "To **add funds**, go to 'Wallets' and click 'Deposit'. You can use a Card or Bank Transfer.",
+        "To **withdraw**, use the 'Transfer Funds' button in Wallets to send to your linked bank account.",
+        "To **send money** to another user, use the 'Send' button on your wallet card."
     ],
-    scope_denial: "I specialize exclusively in **ContribApp** protocols (Navigation, Wallets, Transactions, and Group Management). I am unable to provide information on matters outside this institutional scope."
+    groups: [
+        "To **join a group**, click 'Join Group' on the Groups page and enter the invite code.",
+        "To **create a group**, use the 'Create Group' button on the Groups page.",
+        "To **contribute**, open a Group's details and click the 'Contribute' button."
+    ],
+    wallets: [
+        "You can **create a new wallet** by clicking the 'Create Wallet' button in the Wallets section.",
+        "Each wallet has a unique ID for receiving internal transfers.",
+        "You can find your wallet balance and currency details on the wallet card."
+    ],
+    scope_denial: "I specialize in ContribApp protocols (Wallets, Groups, Transactions). I cannot assist with outside queries, {name}."
 };
+
+// ... inside component
+
 
 export function SupportHub() {
     const [isOpen, setIsOpen] = useState(false);
@@ -51,18 +73,84 @@ export function SupportHub() {
         }
     }, [messages, isTyping]);
 
+    // Inside SupportHub component:
+    const { user } = useAuthStore();
+    const userName = user?.profile?.firstName || user?.firstName || 'Member';
+
+    // Advanced Aura Intelligence Engine
     const auraEngine = (query: string): string => {
         const q = query.toLowerCase();
-        if (q.includes('navigate') || q.includes('how to') || q.includes('where is') || q.includes('go to')) {
-            return AURA_KNOWLEDGE_BASE.navigation[Math.floor(Math.random() * AURA_KNOWLEDGE_BASE.navigation.length)];
+
+        // Intent Definitions with Regex Patterns
+        const intents = [
+            {
+                id: 'greeting',
+                patterns: [/\b(hi|hello|hey|greetings|good morning|good evening)\b/],
+                responses: AURA_KNOWLEDGE_BASE.greeting
+            },
+            {
+                id: 'create_wallet',
+                patterns: [/\bcreate\b.*\bwallet\b/, /\bnew\b.*\bwallet\b/, /\badd\b.*\bwallet\b/],
+                responses: [AURA_KNOWLEDGE_BASE.wallets[0]]
+            },
+            {
+                id: 'general_wallet',
+                patterns: [/\bwallet\b/, /\bbalance\b/],
+                responses: AURA_KNOWLEDGE_BASE.wallets.slice(1)
+            },
+            {
+                id: 'deposit',
+                patterns: [/\bdeposit\b/, /\badd\b.*\bfund\b/, /\bfund\b.*\bwallet\b/, /\bload\b/],
+                responses: [AURA_KNOWLEDGE_BASE.payments[0]]
+            },
+            {
+                id: 'withdraw',
+                patterns: [/\bwithdraw\b/, /\btransfer\b.*\bbank\b/, /\bcash\b.*\bout\b/, /\bpayout\b/],
+                responses: [AURA_KNOWLEDGE_BASE.payments[1]]
+            },
+            {
+                id: 'transfer',
+                patterns: [/\bsend\b/, /\bpay\b/, /\btransfer\b/, /\btransaction\b/, /\bmove\b.*\bmoney\b/],
+                responses: ["To initiate a transaction, you can explicitly **Send** funds to another user or **Transfer** to your bank. Which would you like to do?", ...AURA_KNOWLEDGE_BASE.payments.slice(2)]
+            },
+            {
+                id: 'join_group',
+                patterns: [/\bjoin\b.*\bgroup\b/, /\benter\b.*\bgroup\b/, /\binvite\b.*\bcode\b/],
+                responses: [AURA_KNOWLEDGE_BASE.groups[0]]
+            },
+            {
+                id: 'create_group',
+                patterns: [/\bcreate\b.*\bgroup\b/, /\bnew\b.*\bgroup\b/, /\bmake\b.*\bgroup\b/],
+                responses: [AURA_KNOWLEDGE_BASE.groups[1]]
+            },
+            {
+                id: 'general_group',
+                patterns: [/\bgroup\b/, /\bcircle\b/, /\bsyndicate\b/, /\bcontribute\b/],
+                responses: AURA_KNOWLEDGE_BASE.groups
+            },
+            {
+                id: 'navigation',
+                patterns: [/\bnavigate\b/, /\bwhere\b/, /\bgo to\b/, /\bfind\b/, /\bshow\b/],
+                responses: AURA_KNOWLEDGE_BASE.navigation
+            }
+        ];
+
+        // Find best match
+        for (const intent of intents) {
+            for (const pattern of intent.patterns) {
+                if (pattern.test(q)) {
+                    const response = intent.responses[Math.floor(Math.random() * intent.responses.length)];
+                    return response.replace("{name}", userName);
+                }
+            }
         }
-        if (q.includes('pay') || q.includes('transaction') || q.includes('money') || q.includes('fund') || q.includes('deposit') || q.includes('withdraw')) {
-            return AURA_KNOWLEDGE_BASE.payments[Math.floor(Math.random() * AURA_KNOWLEDGE_BASE.payments.length)];
-        }
-        if (q.includes('group') || q.includes('syndicate') || q.includes('circle')) {
-            return "Groups (Syndicates) are the core of our platform. You can create or join them from the **Groups** page.";
-        }
-        return AURA_KNOWLEDGE_BASE.scope_denial;
+
+        // Fallback for unknown queries
+        return `I understand you have a query about "${query}", ${userName}. While my cognitive matrix is extensive, I specialize in core protocols:
+        \n• **Wallets**: Creation and Management
+        \n• **Transactions**: Deposits and Transfers
+        \n• **Groups**: Collaboration and Contribution
+        \nCould you rephrase your request using these terms?`;
     };
 
     const handleSend = async () => {

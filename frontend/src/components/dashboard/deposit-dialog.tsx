@@ -1,11 +1,12 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Loader2, Plus, ArrowRight } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Switch } from '@/components/ui/switch';
 import {
     Dialog,
     DialogContent,
@@ -16,6 +17,7 @@ import {
     DialogTrigger,
 } from "@/components/ui/dialog";
 import api from '@/lib/api';
+import { PaymentMethodSelector } from './payment-method-selector';
 
 interface DepositDialogProps {
     walletId: string;
@@ -26,9 +28,39 @@ interface DepositDialogProps {
 export function DepositDialog({ walletId, currency, onSuccess }: DepositDialogProps) {
     const [open, setOpen] = useState(false);
     const [amount, setAmount] = useState('');
+    const [saveCard, setSaveCard] = useState(false);
     const [isLoading, setIsLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [successUrl, setSuccessUrl] = useState<string | null>(null);
+
+    // Payment Methods State
+    const [paymentMethods, setPaymentMethods] = useState<any[]>([]);
+    const [selectedMethod, setSelectedMethod] = useState<string>('new_card');
+    const [loadingMethods, setLoadingMethods] = useState(false);
+
+    useEffect(() => {
+        if (open) {
+            fetchPaymentMethods();
+        }
+    }, [open]);
+
+    const fetchPaymentMethods = async () => {
+        setLoadingMethods(true);
+        try {
+            const response = await api.get('/payment-methods');
+            setPaymentMethods(response.data);
+
+            // Auto-select default if exists
+            const defaultMethod = response.data.find((m: any) => m.isDefault);
+            if (defaultMethod) {
+                setSelectedMethod(defaultMethod.id);
+            }
+        } catch (error) {
+            console.error('Failed to fetch payment methods', error);
+        } finally {
+            setLoadingMethods(false);
+        }
+    };
 
     const handleDeposit = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -36,17 +68,24 @@ export function DepositDialog({ walletId, currency, onSuccess }: DepositDialogPr
         setError(null);
 
         try {
-            const response = await api.post('/payments/deposit', {
+            const payload: any = {
                 amount: Number(amount),
                 currency: currency,
-                channel: 'card'
-            });
+                channel: 'card',
+            };
+
+            if (selectedMethod === 'new_card') {
+                payload.saveCard = saveCard;
+            } else if (selectedMethod !== 'bank_transfer') {
+                payload.paymentMethodId = selectedMethod;
+            }
+
+            const response = await api.post('/payments/deposit', payload);
 
             // The backend returns the authorization URL from the payment gateway
-            if (response.data.authorization_url) {
-                setSuccessUrl(response.data.authorization_url);
-                // In a real app, we might redirect or open in a new tab
-                window.open(response.data.authorization_url, '_blank');
+            if (response.data.authorizationUrl) {
+                // Open the authorization URL
+                window.open(response.data.authorizationUrl, '_blank');
                 setOpen(false);
                 setAmount('');
                 onSuccess();
@@ -69,6 +108,8 @@ export function DepositDialog({ walletId, currency, onSuccess }: DepositDialogPr
             if (!val) {
                 setSuccessUrl(null);
                 setError(null);
+                setSaveCard(false);
+                setSelectedMethod('new_card');
             }
         }}>
             <DialogTrigger asChild>
@@ -76,7 +117,7 @@ export function DepositDialog({ walletId, currency, onSuccess }: DepositDialogPr
                     <Plus className="mr-2 h-4 w-4" /> Deposit
                 </Button>
             </DialogTrigger>
-            <DialogContent className="sm:max-w-[425px] rounded-[2rem]">
+            <DialogContent className="sm:max-w-[425px] rounded-[2rem] max-h-[90vh] overflow-y-auto">
                 <form onSubmit={handleDeposit}>
                     <DialogHeader>
                         <DialogTitle className="text-2xl font-black">Deposit {currency}</DialogTitle>
@@ -108,6 +149,37 @@ export function DepositDialog({ walletId, currency, onSuccess }: DepositDialogPr
                                 Institutional minimum: {currency} 100.00
                             </p>
                         </div>
+
+                        <div className="space-y-3">
+                            <Label className="font-black uppercase tracking-widest text-xs text-muted-foreground ml-1">
+                                Payment Method
+                            </Label>
+                            {loadingMethods ? (
+                                <div className="flex items-center justify-center p-8">
+                                    <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+                                </div>
+                            ) : (
+                                <PaymentMethodSelector
+                                    methods={paymentMethods}
+                                    selectedMethodId={selectedMethod}
+                                    onSelect={setSelectedMethod}
+                                />
+                            )}
+                        </div>
+
+                        {selectedMethod === 'new_card' && (
+                            <div className="flex items-center justify-between p-4 rounded-2xl bg-muted/30 border border-border/50 animate-in fade-in slide-in-from-top-2">
+                                <div className="space-y-0.5">
+                                    <Label className="text-sm font-bold block">Save Payment Method</Label>
+                                    <p className="text-[10px] text-muted-foreground font-medium">Securely store for future contributions</p>
+                                </div>
+                                <Switch
+                                    checked={saveCard}
+                                    onCheckedChange={setSaveCard}
+                                />
+                            </div>
+                        )}
+
                         {error && (
                             <div className="p-4 text-xs font-bold text-destructive bg-destructive/10 rounded-xl border border-destructive/20 animate-in fade-in slide-in-from-top-2">
                                 {error}

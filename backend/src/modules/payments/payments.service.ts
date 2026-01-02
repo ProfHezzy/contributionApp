@@ -7,11 +7,15 @@ import { WalletsService } from '../wallets/wallets.service';
 import { Transaction, TransactionType, TransactionStatus } from '../../database/entities/transaction.entity';
 import { User } from '../../database/entities/user.entity';
 
+import { PaymentMethodsService } from '../payment-methods/payment-methods.service';
+import { PaymentMethodType, PaymentProvider } from '../../database/entities/payment-method.entity';
+
 @Injectable()
 export class PaymentsService {
     constructor(
         private readonly paymentGateway: PaymentGateway,
         private readonly walletsService: WalletsService,
+        private readonly paymentMethodsService: PaymentMethodsService,
         private readonly dataSource: DataSource,
         @InjectRepository(Transaction)
         private readonly transactionRepository: Repository<Transaction>,
@@ -35,6 +39,7 @@ export class PaymentsService {
                 walletId: wallet.id,
                 userId: user.id,
                 type: 'deposit',
+                saveCard: initializeDto.saveCard,
             },
         );
 
@@ -50,6 +55,7 @@ export class PaymentsService {
             metadata: {
                 gatewayRef: gatewayResponse.reference,
                 authorizationUrl: gatewayResponse.authorizationUrl,
+                saveCard: initializeDto.saveCard || false,
             },
         });
 
@@ -90,6 +96,28 @@ export class PaymentsService {
         if (verification.status === PaymentStatus.SUCCESS) {
             // Fulfill value
             await this.fulfillvalue(transaction);
+
+            // Save card if requested
+            if (transaction.metadata?.saveCard && verification.card) {
+                try {
+                    await this.paymentMethodsService.create(transaction.wallet.user || user || await this.dataSource.getRepository(User).findOneBy({ id: transaction.wallet.userId }), {
+                        type: PaymentMethodType.CARD,
+                        provider: PaymentProvider.PAYSTACK, // Assuming mock/paystack
+                        details: {
+                            token: verification.card.token,
+                            brand: verification.card.brand,
+                            last4: verification.card.last4,
+                        },
+                        lastFour: verification.card.last4,
+                        expiryDate: `${verification.card.exp_year}-${verification.card.exp_month}-01`,
+                        isDefault: false
+                    });
+                } catch (error) {
+                    console.error('Failed to save payment method:', error);
+                    // Don't fail the transaction if saving card fails
+                }
+            }
+
             return { status: 'success', message: 'Transaction successful' };
         } else if (verification.status === PaymentStatus.FAILED) {
             transaction.status = TransactionStatus.FAILED;

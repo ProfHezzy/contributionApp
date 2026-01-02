@@ -9,6 +9,7 @@ import { DepositDialog } from '@/components/dashboard/deposit-dialog';
 import api from '@/lib/api';
 import { useAuthStore } from '@/store/auth.store';
 import { Badge } from '@/components/ui/badge';
+import { SendDialog, TransferDialog } from '@/components/dashboard/send-dialog';
 
 const formatDate = (date: string | Date) => {
     return new Intl.DateTimeFormat('en-GB', {
@@ -121,9 +122,7 @@ export default function WalletsPage() {
                         </div>
                     </div>
                     <div className="flex gap-3">
-                        <Button className="h-14 px-8 rounded-2xl bg-white text-primary font-black shadow-xl hover:bg-white/90">
-                            Transfer Funds
-                        </Button>
+                        <TransferDialog />
                     </div>
                 </div>
             </Card>
@@ -180,9 +179,7 @@ export default function WalletsPage() {
                                     </div>
                                 </CardContent>
                                 <CardFooter className="bg-muted/30 border-t border-border/40 p-4 flex gap-3 relative z-10 transition-all group-hover:bg-muted/50">
-                                    <Button variant="outline" size="sm" className="flex-1 h-10 rounded-xl font-bold bg-background/50 border-border/50 hover:bg-background">
-                                        <Send className="mr-2 h-4 w-4" /> Send
-                                    </Button>
+                                    <SendDialog />
                                     <DepositDialog
                                         walletId={wallet.id}
                                         currency={wallet.currency}

@@ -17,6 +17,12 @@ export class UsersService {
      * Create a new user with profile
      */
     async create(userData: Partial<User>, profileData?: Partial<Profile>): Promise<User> {
+        if (userData.email) {
+            userData.email = userData.email.trim().toLowerCase();
+        }
+        if (userData.phone) {
+            userData.phone = userData.phone.trim();
+        }
         const user = this.userRepository.create(userData);
         const savedUser = await this.userRepository.save(user);
 
@@ -35,32 +41,44 @@ export class UsersService {
      * Find user by ID
      */
     async findById(id: string): Promise<User | null> {
-        return this.userRepository.findOne({ where: { id } });
+        return this.userRepository.findOne({
+            where: { id },
+            relations: ['profile'],
+        });
     }
 
     /**
      * Find user by email
      */
     async findByEmail(email: string): Promise<User | null> {
-        return this.userRepository.findOne({ where: { email } });
+        if (!email) return null;
+        const normalizedEmail = email.trim().toLowerCase();
+        return this.userRepository.createQueryBuilder('user')
+            .where('LOWER(user.email) = :email', { email: normalizedEmail })
+            .leftJoinAndSelect('user.profile', 'profile')
+            .getOne();
     }
 
     /**
      * Find user by phone
      */
     async findByPhone(phone: string): Promise<User | null> {
-        return this.userRepository.findOne({ where: { phone } });
+        if (!phone) return null;
+        const normalizedPhone = phone.trim();
+        return this.userRepository.findOne({ where: { phone: normalizedPhone }, relations: ['profile'] });
     }
 
     /**
      * Find user by email or phone
      */
     async findByEmailOrPhone(emailOrPhone: string): Promise<User | null> {
+        if (!emailOrPhone) return null;
+        const identifier = emailOrPhone.trim();
         // Check if it's an email (contains @)
-        if (emailOrPhone.includes('@')) {
-            return this.findByEmail(emailOrPhone);
+        if (identifier.includes('@')) {
+            return this.findByEmail(identifier);
         }
-        return this.findByPhone(emailOrPhone);
+        return this.findByPhone(identifier);
     }
 
     /**
@@ -68,6 +86,10 @@ export class UsersService {
      */
     async update(id: string, updateData: any): Promise<User | null> {
         const { firstName, lastName, ...directUserData } = updateData;
+
+        // Trim email/phone if they are being updated
+        if (directUserData.email) directUserData.email = directUserData.email.trim().toLowerCase();
+        if (directUserData.phone) directUserData.phone = directUserData.phone.trim();
 
         // Update User entity if there are direct user data fields
         if (Object.keys(directUserData).length > 0) {
@@ -111,11 +133,19 @@ export class UsersService {
     }
 
     /**
-     * Update last login timestamp
+     * Update user last login
      */
     async updateLastLogin(id: string): Promise<void> {
         await this.userRepository.update(id, {
             lastLogin: new Date(),
         });
+    }
+
+    /**
+     * Update user avatar URL
+     */
+    async updateAvatar(id: string, avatarUrl: string): Promise<User | null> {
+        await this.profileRepository.update({ userId: id }, { avatarUrl });
+        return this.findById(id);
     }
 }
